@@ -15,6 +15,7 @@ import '../../presentation/feature_shared/auth/controller/auth_controller.dart';
 import '../../presentation/feature_shared/auth/screens/login_screen.dart';
 import '../../presentation/feature_shared/profile/screens/profile_screen.dart';
 import '../../presentation/feature_shared/user_manual/user_manual_screen.dart';
+import '../../presentation/feature_user/backup/backup_screen.dart';
 import '../../presentation/feature_superadmin/admin_management/screens/admin_form_screen.dart';
 import '../../presentation/feature_superadmin/admin_management/screens/admin_management_screen.dart';
 import '../../presentation/feature_user/customers/screens/customer_detail_screen.dart';
@@ -82,6 +83,7 @@ String _landingRouteFor(AuthSessionModel session) =>
 /// itself plus any page pushed on top of it (e.g. the hire-staff form).
 /// Superadmins are confined out of all of them, not just `/dashboard`.
 bool _isAdminShellRoute(String location) =>
+    location == Routes.backupExport ||
     location == Routes.profile ||
     location == Routes.dashboard ||
     location.startsWith(Routes.staff) ||
@@ -158,6 +160,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) => _redirect(context, state, ref),
     routes: <RouteBase>[
+      GoRoute(
+        path: Routes.backupExport,
+        builder: (context, state) => const BackupScreen(),
+      ),
       GoRoute(
         path: Routes.userManual,
         builder: (context, state) => const UserManualScreen(),

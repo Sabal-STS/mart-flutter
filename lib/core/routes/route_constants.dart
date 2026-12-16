@@ -21,6 +21,7 @@ class Routes {
   /// outside both the admin shell and the superadmin area.
   static const String profile = '/profile';
   static const String userManual = '/manual';
+  static const String backupExport = '/backup-export';
 
   //-----------User (Admin shell)---------------
   static const String dashboard = '/dashboard';

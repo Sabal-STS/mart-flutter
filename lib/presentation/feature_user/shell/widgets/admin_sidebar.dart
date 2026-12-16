@@ -156,6 +156,12 @@ class AdminSidebar extends StatelessWidget {
             ),
             const Divider(height: 1, color: AppColors.border),
             _SidebarActionTile(
+              icon: Icons.backup_outlined,
+              label: 'Backup and export',
+              isCollapsed: isCollapsed,
+              onTap: () => onNavigate(Routes.backupExport),
+            ),
+            _SidebarActionTile(
               icon: Icons.menu_book_outlined,
               label: 'User Manual',
               isCollapsed: isCollapsed,

@@ -24,7 +24,7 @@ class _ProductImportDialogState extends ConsumerState<ProductImportDialog> {
   Future<void> _pick() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['csv'],
+      allowedExtensions: ['csv', 'xlsx', 'xls'],
       withData: true,
     );
     if (result != null && mounted)
@@ -38,7 +38,7 @@ class _ProductImportDialogState extends ConsumerState<ProductImportDialog> {
   Future<void> _run(bool dryRun) async {
     final file = _file;
     if (file?.bytes == null) {
-      setState(() => _error = 'Choose a CSV file first.');
+      setState(() => _error = 'Choose an Excel or CSV file first.');
       return;
     }
     setState(() {
@@ -61,7 +61,7 @@ class _ProductImportDialogState extends ConsumerState<ProductImportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Import products from CSV'),
+    title: const Text('Import products from Excel or CSV'),
     content: SizedBox(
       width: 720,
       child: SingleChildScrollView(
@@ -69,11 +69,13 @@ class _ProductImportDialogState extends ConsumerState<ProductImportDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _file == null ? 'Choose a CSV file (up to 10 MB).' : _file!.name,
+              _file == null
+                  ? 'Choose an Excel or CSV file (up to 10 MB).'
+                  : _file!.name,
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: _file == null ? 'Choose CSV' : 'Choose another CSV',
+              label: _file == null ? 'Choose file' : 'Choose another file',
               variant: AppButtonVariant.secondary,
               onPressed: _busy ? null : _pick,
             ),
