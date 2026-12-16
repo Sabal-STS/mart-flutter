@@ -20,6 +20,7 @@ class Routes {
   /// reachable from an `AppBar` avatar regardless of role, so it lives
   /// outside both the admin shell and the superadmin area.
   static const String profile = '/profile';
+  static const String userManual = '/manual';
 
   //-----------User (Admin shell)---------------
   static const String dashboard = '/dashboard';

@@ -155,6 +155,11 @@ class _AdminManagementScreenState extends ConsumerState<AdminManagementScreen> {
         backgroundColor: AppColors.background,
         title: const Text('Admin Management'),
         actions: [
+          IconButton(
+            tooltip: 'User Manual',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => context.push(Routes.userManual),
+          ),
           const ProfileAvatarButton(),
           IconButton(
             onPressed: _logout,

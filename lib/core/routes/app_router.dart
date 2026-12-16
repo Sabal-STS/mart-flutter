@@ -14,6 +14,7 @@ import '../../data/models/models_user/return_note_model.dart';
 import '../../presentation/feature_shared/auth/controller/auth_controller.dart';
 import '../../presentation/feature_shared/auth/screens/login_screen.dart';
 import '../../presentation/feature_shared/profile/screens/profile_screen.dart';
+import '../../presentation/feature_shared/user_manual/user_manual_screen.dart';
 import '../../presentation/feature_superadmin/admin_management/screens/admin_form_screen.dart';
 import '../../presentation/feature_superadmin/admin_management/screens/admin_management_screen.dart';
 import '../../presentation/feature_user/customers/screens/customer_detail_screen.dart';
@@ -157,6 +158,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) => _redirect(context, state, ref),
     routes: <RouteBase>[
+      GoRoute(
+        path: Routes.userManual,
+        builder: (context, state) => const UserManualScreen(),
+      ),
       //Global Routes
       GoRoute(
         path: Routes.splash,
