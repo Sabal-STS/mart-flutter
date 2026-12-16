@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../data/models/models_shared/report_date_range.dart';
 import '../../feature_shared/auth/controller/auth_controller.dart';
 
 class SheetResource {
@@ -15,6 +16,7 @@ class SheetResource {
   final String path;
   final Set<String> readRoles;
   final Set<String> importRoles;
+  bool get isInvoice => path == '/sales' || path == '/purchases';
 }
 
 const _inventory = {'ADMIN', 'STORE_MANAGER', 'INVENTORY_MANAGER'};
@@ -58,6 +60,32 @@ const sheetResources = [
     'INVENTORY_MANAGER',
     'STORE_KEEPER',
   }, _inventory),
+  SheetResource(
+    'Purchases',
+    '/purchases',
+    {
+      'ADMIN',
+      'STORE_MANAGER',
+      'INVENTORY_MANAGER',
+      'PURCHASE_OFFICER',
+      'STORE_KEEPER',
+      'ACCOUNTANT',
+    },
+    {'ADMIN', 'STORE_MANAGER', 'INVENTORY_MANAGER', 'PURCHASE_OFFICER'},
+  ),
+  SheetResource(
+    'Sales',
+    '/sales',
+    {
+      'ADMIN',
+      'STORE_MANAGER',
+      'SALES_EXECUTIVE',
+      'ACCOUNTANT',
+      'CASHIER',
+      'CUSTOMER_SUPPORT',
+    },
+    {'ADMIN', 'STORE_MANAGER', 'ACCOUNTANT'},
+  ),
 ];
 
 class SheetReport {
@@ -106,9 +134,13 @@ class SheetService {
   Future<Uint8List> download(
     SheetResource resource, {
     required bool template,
+    ReportDateRange dateRange = ReportDateRange.thisMonth,
   }) async {
     final response = await dio.get<List<int>>(
       '${resource.path}/${template ? 'import/template' : 'export'}',
+      queryParameters: !template && resource.isInvoice
+          ? {'dateRange': dateRange.apiValue}
+          : null,
       options: Options(responseType: ResponseType.bytes),
     );
     if (response.data == null || response.data!.isEmpty)
@@ -152,11 +184,15 @@ class BackupScreen extends ConsumerStatefulWidget {
 
 class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool busy = false;
+  final Map<String, ReportDateRange> ranges = {};
   Future<void> download(SheetResource resource, bool template) async {
     setState(() => busy = true);
     try {
-      final bytes = await SheetService(ref.read(dioClientProvider))
-          .download(resource, template: template);
+      final bytes = await SheetService(ref.read(dioClientProvider)).download(
+        resource,
+        template: template,
+        dateRange: ranges[resource.path] ?? ReportDateRange.thisMonth,
+      );
       final filename =
           '${resource.label.toLowerCase()}_${template ? 'import_template' : 'export'}.xlsx';
       await FilePicker.platform.saveFile(
@@ -220,6 +256,36 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       const Text(
                         'Only admins and accountants can import opening balances.',
                       ),
+                    if (resource.isInvoice) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: 260,
+                        child: DropdownButtonFormField<ReportDateRange>(
+                          initialValue:
+                              ranges[resource.path] ??
+                              ReportDateRange.thisMonth,
+                          decoration: const InputDecoration(
+                            labelText: 'Export period',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (final range in ReportDateRange.values)
+                              DropdownMenuItem(
+                                value: range,
+                                child: Text(range.label),
+                              ),
+                          ],
+                          onChanged: busy
+                              ? null
+                              : (range) {
+                                  if (range != null)
+                                    setState(
+                                      () => ranges[resource.path] = range,
+                                    );
+                                },
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
@@ -341,6 +407,18 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                   'Each row creates a stock adjustment. Importing the same file again applies the adjustments again.',
                 ),
               ),
+            if (widget.resource.isInvoice) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Use one row per item. Rows with the same bill number form one bill; a blank bill number continues the previous bill. Products can be identified by barcode, SKU, product code or name. Leave unit or rate blank to use the product defaults.',
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.resource.path == '/purchases'
+                    ? 'Purchases add stock and update the vendor balance. Importing old purchases after opening stock can count goods twice. Vendors are matched by name or PAN.'
+                    : 'Historical sales do not change stock or sync to IRD/CBMS. Credit or partially paid bills must identify a registered customer by phone. The Nepali date is calculated from the AD date when omitted.',
+              ),
+            ],
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: busy ? null : pick,
@@ -362,7 +440,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                     ? '${result.rows} rows checked; ${result.errors.length} problems. Nothing was imported.'
                     : result.dryRun
                     ? '${result.rows} rows checked. Ready to import.'
-                    : '${result.imported} rows imported.',
+                    : '${result.imported} ${widget.resource.isInvoice ? 'bills' : 'rows'} imported.',
               ),
               for (final issue in result.errors)
                 ListTile(

@@ -5,8 +5,49 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sts_retail/presentation/feature_user/backup/backup_screen.dart';
+import 'package:sts_retail/data/models/models_shared/report_date_range.dart';
 
 void main() {
+  test('invoice downloads send period only for exports', () async {
+    final dio = Dio();
+    var calls = 0;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          calls++;
+          expect(
+            options.path,
+            calls == 1 ? '/purchases/export' : '/purchases/import/template',
+          );
+          expect(
+            options.queryParameters['dateRange'],
+            calls == 1 ? 'THIS_YEAR' : null,
+          );
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: <int>[80, 75],
+            ),
+          );
+        },
+      ),
+    );
+    final resource = sheetResources.firstWhere(
+      (item) => item.path == '/purchases',
+    );
+    await SheetService(
+      dio,
+    ).download(resource, template: false, dateRange: ReportDateRange.thisYear);
+    await SheetService(
+      dio,
+    ).download(resource, template: true, dateRange: ReportDateRange.thisYear);
+    expect(resource.importRoles.contains('ACCOUNTANT'), isFalse);
+    final sales = sheetResources.firstWhere((item) => item.path == '/sales');
+    expect(sales.readRoles.contains('CASHIER'), isTrue);
+    expect(sales.importRoles.contains('CASHIER'), isFalse);
+  });
+
   test('checks a multipart file and retains 422 row errors', () async {
     final dio = Dio();
     dio.interceptors.add(
@@ -42,7 +83,7 @@ void main() {
       ),
     );
     final result = await SheetService(dio).upload(
-      sheetResources.last,
+      sheetResources.firstWhere((resource) => resource.path == '/stock'),
       PlatformFile(name: 'stock.xlsx', size: 1, bytes: Uint8List.fromList([1])),
       dryRun: true,
     );

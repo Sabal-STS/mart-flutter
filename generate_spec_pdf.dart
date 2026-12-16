@@ -1,0 +1,41 @@
+import 'dart:io';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+void main() async {
+  final pdf = pw.Document(compress: false);
+  final ink = PdfColor.fromHex('#183047');
+  final accent = PdfColor.fromHex('#087f8c');
+  pw.Widget title(String k, String h, String sub) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [pw.Text(k, style: pw.TextStyle(color: accent, fontSize: 9, fontWeight: pw.FontWeight.bold)), pw.SizedBox(height: 5), pw.Text(h, style: pw.TextStyle(color: ink, fontSize: 25, fontWeight: pw.FontWeight.bold)), pw.SizedBox(height: 4), pw.Text(sub, style: const pw.TextStyle(fontSize: 10)), pw.SizedBox(height: 9), pw.Divider(color: accent, thickness: 2)]);
+  pw.Widget section(String h, String s) => pw.Padding(padding: const pw.EdgeInsets.only(top: 9), child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [pw.Text(h.toUpperCase(), style: pw.TextStyle(color: accent, fontSize: 10, fontWeight: pw.FontWeight.bold)), pw.SizedBox(height: 3), pw.Text(s, style: const pw.TextStyle(fontSize: 9.4, lineSpacing: 2))]));
+  pw.Widget item(String h, String s) => pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: pw.RichText(text: pw.TextSpan(style: const pw.TextStyle(fontSize: 9.4, lineSpacing: 2), children: [pw.TextSpan(text: '$h  ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)), pw.TextSpan(text: s)])));
+  pw.Widget note(String s) => pw.Container(margin: const pw.EdgeInsets.only(top: 11), padding: const pw.EdgeInsets.all(9), color: PdfColor.fromHex('#eff7f8'), child: pw.Text(s, style: const pw.TextStyle(fontSize: 9, lineSpacing: 2)));
+  pw.Widget footer(String s, String page) => pw.Container(margin: const pw.EdgeInsets.only(top: 9), padding: const pw.EdgeInsets.only(top: 5), decoration: const pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(color: PdfColors.grey400))), child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text(s, style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)), pw.Text(page, style: const pw.TextStyle(fontSize: 8))]));
+  pw.Widget node(String h, String s) => pw.Container(width: double.infinity, padding: const pw.EdgeInsets.all(6), decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColor.fromHex('#bfd5da')), borderRadius: pw.BorderRadius.circular(4)), child: pw.Column(children: [pw.Text(h, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: ink)), pw.SizedBox(height: 2), pw.Text(s, textAlign: pw.TextAlign.center, style: const pw.TextStyle(fontSize: 9))]));
+  pw.Widget arrow(String s) => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: pw.Center(child: pw.Text(s, style: pw.TextStyle(fontSize: 8.5, color: accent))));
+  pdf.addPage(pw.Page(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.fromLTRB(48, 42, 48, 34), build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    title('STS RETAIL / PROJECT OVERVIEW', 'Software specification', 'A concise, implementation-based specification for the retail POS application.'),
+    section('Purpose and users', 'Support daily retail operations across multiple marts: checkout, stock, purchasing, customer and supplier records, and reporting. A super administrator manages mart administrators; each mart administrator manages its staff. Staff roles include cashier, store manager, inventory manager, storekeeper, purchase officer, accountant, sales executive, HR manager and customer support; access varies by role.'),
+    section('Functional scope', ''),
+    item('Sales and billing:', 'POS cart, barcode entry, estimated bills, payments, invoices and printing, sales history, returns and credit notes.'),
+    item('Inventory and procurement:', 'Products, categories and units; stock levels, movements and adjustments; purchases, receiving and purchase returns.'),
+    item('Trading partners:', 'Customer records, credit and settlement; vendor records, balances, ledger entries and settlement.'),
+    item('Administration and reports:', 'Login, staff and mart administration, role-based navigation, dashboard, sales book, exports, backup/export and user manual.'),
+    item('Tax and data exchange:', 'VAT and Nepal-specific dates, CBMS configuration and integration code, and spreadsheet import/export for supported records. CBMS sync is disabled in the checked-in default configuration.'),
+    section('Interfaces and constraints', 'The Flutter client includes web and native platform projects, with barcode scanning, document generation and printing dependencies; availability depends on device and deployment. It uses a JSON HTTP API and is configured to reach a hosted HTTPS endpoint. Server operations require backend access.'),
+    section('Technology and security', 'The backend uses Java 25, Spring Boot 4.1.0 and Maven; Docker Compose specifies PostgreSQL 17. The Flutter project declares Dart ^3.13.0 and Flutter >=3.47.0. API access uses authentication, role checks, BCrypt password hashing and tenant separation.'),
+    note('Operational expectations: configure database and token secrets, deploy a reachable API, maintain database backups, and validate hardware, platform builds and tax/CBMS behavior. Availability, performance, offline operation and regulatory compliance have not been established by this review.'),
+    pw.Spacer(), footer('Source: mart-flutter and retail-pos repositories  |  Reviewed 16 Dec 2026', '01 / 02')
+  ])));
+  pdf.addPage(pw.Page(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.fromLTRB(48, 42, 48, 34), build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    title('STS RETAIL / TECHNICAL OVERVIEW', 'System architecture', 'Logical components, data flow and deployment represented in the repository.'),
+    pw.SizedBox(height: 7), node('Flutter client', 'Screens and controllers  |  Riverpod state  |  GoRouter  |  Dio API client'), arrow('HTTPS / JSON + bearer token'), node('Spring Boot application', 'Security filter and REST controllers  >  command/query services  >  JPA repositories'), arrow('JDBC / Hibernate to database  |  optional CBMS submission'), pw.Row(children: [pw.Expanded(child: node('PostgreSQL 17', 'Public identity + per-mart schemas')), pw.SizedBox(width: 8), pw.Expanded(child: node('Documents and files', 'PDF invoices, spreadsheets, printing'))]),
+    section('Request and data flow', 'After login, the client stores the session and attaches a bearer token to API calls. Spring Security validates PASETO tokens and applies endpoint and method authorization. Controllers validate and map requests; domain services apply sales, stock, purchase and ledger rules; JPA repositories persist data. Responses return to the client for display or export.'),
+    section('Tenant isolation and data', 'Identity is maintained in the public schema; each mart has a separate PostgreSQL schema for business data. Hibernate selects the tenant schema on a pooled connection and resets it when released. Flyway manages public and tenant migrations. Core data includes users, products, stock movements, customers, vendors, purchases, sales and returns.'),
+    section('Deployment and operations', 'Docker Compose defines an application container on port 1200 and PostgreSQL on host port 5434, with a persistent database volume. Runtime configuration supplies datasource and Flyway credentials and token settings. OpenAPI/Swagger and a health-check route are configured.'),
+    section('Security and boundaries', 'API sessions are stateless; passwords use BCrypt and CORS has an explicit origin list. Native token storage uses secure storage; web can fall back to browser storage. The Dio logging interceptor currently logs headers and bodies and should be reviewed before production use.'),
+    note('Integration note: CBMS invoice and return submission code is present, but the checked-in setting disables synchronization. Actual deployment topology, external service availability and operational controls require separate verification.'),
+    pw.Spacer(), footer('Architecture derived from source and configuration; not a deployment audit', '02 / 02')
+  ])));
+  await File('../POS-specification-and-architecture.pdf').writeAsBytes(await pdf.save());
+}

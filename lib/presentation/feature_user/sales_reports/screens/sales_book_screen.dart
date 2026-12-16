@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
@@ -10,6 +11,7 @@ import '../../../../data/models/models_shared/report_date_range.dart';
 import '../../../../data/models/models_shared/commerce_model.dart';
 import '../../../../data/models/models_user/sales_book_model.dart';
 import '../controllers/sales_book_controller.dart';
+import '../services/sales_book_excel.dart';
 
 /// IRD sales book preview and backend-rendered official PDF export.
 class SalesBookScreen extends ConsumerStatefulWidget {
@@ -21,6 +23,26 @@ class SalesBookScreen extends ConsumerStatefulWidget {
 
 class _SalesBookScreenState extends ConsumerState<SalesBookScreen> {
   bool _downloading = false;
+  bool _savingExcel = false;
+
+  Future<void> _exportExcel(SalesBookModel book) async {
+    setState(() => _savingExcel = true);
+    try {
+      final bytes = buildSalesBookExcel(book);
+      await FilePicker.platform.saveFile(
+        dialogTitle: 'Save sales book',
+        fileName: 'sales-book.xlsx',
+        type: FileType.custom,
+        allowedExtensions: ['xlsx'],
+        bytes: bytes,
+      );
+    } catch (_) {
+      if (mounted)
+        AppSnackBar.error(context, 'Could not save the sales-book Excel file.');
+    } finally {
+      if (mounted) setState(() => _savingExcel = false);
+    }
+  }
 
   Future<void> _downloadPdf() async {
     setState(() => _downloading = true);
@@ -61,7 +83,7 @@ class _SalesBookScreenState extends ConsumerState<SalesBookScreen> {
               Text('IRD Sales Book', style: AppTypography.heading),
               const SizedBox(height: AppSpacing.xs),
               const Text(
-                'Review bill-level sales records and export the official landscape A4 form.',
+                'Review bill-level sales records and export the sales book as PDF or Excel.',
                 style: AppTypography.bodySmall,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -93,6 +115,14 @@ class _SalesBookScreenState extends ConsumerState<SalesBookScreen> {
                       isLoading: _downloading,
                       onPressed: _downloading ? null : _downloadPdf,
                     );
+                    final excel = AppButton(
+                      label: 'Export Excel',
+                      leading: const Icon(Icons.table_chart_outlined, size: 18),
+                      isLoading: _savingExcel,
+                      onPressed: _savingExcel || report.value == null
+                          ? null
+                          : () => _exportExcel(report.value!),
+                    );
                     if (constraints.maxWidth < AppBreakpoints.tablet) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,6 +130,8 @@ class _SalesBookScreenState extends ConsumerState<SalesBookScreen> {
                           filter,
                           const SizedBox(height: AppSpacing.md),
                           export,
+                          const SizedBox(height: AppSpacing.md),
+                          excel,
                         ],
                       );
                     }
@@ -108,7 +140,13 @@ class _SalesBookScreenState extends ConsumerState<SalesBookScreen> {
                       children: [
                         Expanded(child: filter),
                         const SizedBox(width: AppSpacing.md),
-                        export,
+                        Flexible(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [export, excel],
+                          ),
+                        ),
                       ],
                     );
                   },

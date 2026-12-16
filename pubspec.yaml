@@ -44,6 +44,7 @@ dependencies:
   flutter_launcher_icons: ^0.14.4
   printing: ^5.15.0
   pdf: ^3.13.0
+  archive: ^4.0.9
   mobile_scanner: ^7.4.2
   file_picker: ^10.3.10
   nepali_date_picker: ^8.0.0
